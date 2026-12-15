@@ -6,6 +6,7 @@ import { USER_MODEL_NAME, UserDocument } from './entities/user.entity.js';
 import { Model } from 'mongoose';
 import { hash } from 'argon2';
 import { toUserSummary } from './mappers/user.mapper.js';
+import { ApiResponseDto } from '../common/dto/api-response.dto.js';
 
 @Injectable()
 export class UsersService {
@@ -29,10 +30,10 @@ export class UsersService {
       password: hashedPassword,
     });
 
-    return {
-      message: 'User created successfully',
-      data: toUserSummary(newUser),
-    };
+    return new ApiResponseDto(
+      'User created successfully',
+      toUserSummary(newUser),
+    );
   }
 
   async findAll() {
@@ -62,10 +63,10 @@ export class UsersService {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
 
-    return {
-      message: 'User updated successfully',
-      data: toUserSummary(updatedUser),
-    };
+    return new ApiResponseDto(
+      'User updated successfully',
+      toUserSummary(updatedUser),
+    );
   }
 
   async remove(id: string) {
