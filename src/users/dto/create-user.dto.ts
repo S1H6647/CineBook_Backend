@@ -1,6 +1,8 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsNotEmpty,
+  IsInt,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -33,11 +35,14 @@ export class CreateUserDto {
   @IsString({ message: 'Invalid email address' })
   email: string;
 
+  @IsOptional()
+  @Type(() => Number) // Parse the phone number (incoming as string) to a number
+  @IsInt()
   phoneNumber?: number;
 
   @IsNotEmpty({ message: 'Password is required' })
   @IsString()
   @MinLength(8, { message: 'Password must be at least 8 characters' })
-  @MaxLength(20, { message: 'Password must be at most 20 characters' })
+  @MaxLength(100, { message: 'Password must be at most 100 characters' })
   password: string;
 }
