@@ -1,12 +1,12 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsNotEmpty,
-  IsInt,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
   MinLength,
+  IsPhoneNumber,
 } from 'class-validator';
 
 export class CreateUserDto {
@@ -36,9 +36,11 @@ export class CreateUserDto {
   email: string;
 
   @IsOptional()
-  @Type(() => Number) // Parse the phone number (incoming as string) to a number
-  @IsInt()
-  phoneNumber?: number;
+  @IsString()
+  @IsPhoneNumber('NP', {
+    message: 'Invalid Nepali phone number',
+  })
+  phoneNumber?: string;
 
   @IsNotEmpty({ message: 'Password is required' })
   @IsString()

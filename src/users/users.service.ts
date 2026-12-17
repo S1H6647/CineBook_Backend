@@ -1,27 +1,50 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { parsePhoneNumberWithError } from 'libphonenumber-js';
 import { hash } from 'argon2';
 import { toUserSummary } from './mappers/user.mapper.js';
 import { ApiResponseDto } from '../common/dto/api-response.dto.js';
-import { UserRepository } from './users.repository.js';
+import { UserRepository, type NumericPhone } from './users.repository.js';
+
+function withNumericPhone<T extends { phoneNumber?: string }>(
+  dto: T,
+): NumericPhone<T> {
+  const { phoneNumber, ...fields } = dto;
+  if (phoneNumber == null) return fields;
+  const phone = parsePhoneNumberWithError(phoneNumber, 'NP');
+  return { ...fields, phoneNumber: Number(phone.nationalNumber) };
+}
 
 @Injectable()
 export class UsersService {
   constructor(private readonly userRepository: UserRepository) {}
 
   async create(createUserDto: CreateUserDto) {
-    const { email, password } = createUserDto;
+    const user = withNumericPhone(createUserDto);
+    const { email, password } = user;
 
     const existingUser = await this.userRepository.findByEmail(email);
     if (existingUser) {
       throw new HttpException('User already exists', HttpStatus.BAD_REQUEST);
     }
 
+    if (user.phoneNumber !== undefined) {
+      const existingPhoneUser = await this.userRepository.findByPhone(
+        user.phoneNumber,
+      );
+      if (existingPhoneUser) {
+        throw new HttpException(
+          'Phone number is already registered',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
     const hashedPassword = await hash(password);
 
     const newUser = await this.userRepository.create({
-      ...createUserDto,
+      ...user,
       password: hashedPassword,
     });
 
@@ -47,7 +70,7 @@ export class UsersService {
   async update(id: string, updateUserDto: UpdateUserDto) {
     const updatedUser = await this.userRepository.findByIdAndUpdate(
       id,
-      updateUserDto,
+      withNumericPhone(updateUserDto),
     );
 
     if (!updatedUser) {
